@@ -18,19 +18,19 @@ interface ProfileData {
   backgroundGradient?: string | null;
 }
 
-interface ProjectItem {
-  id: string;
-  title: string;
-  description: string;
-  tags: string; // comma separated in DB
-  imageUrl: string;
-}
+// interface ProjectItem {
+//   id: string;
+//   title: string;
+//   description: string;
+//   tags: string; // comma separated in DB
+//   imageUrl: string;
+// }
 
-interface SkillItem { 
-  id: string; 
-  name: string; 
-  order?: number | null 
-}
+// interface SkillItem { 
+//   id: string; 
+//   name: string; 
+//   order?: number | null 
+// }
 
 interface ExperienceItem { 
   id: string; 
@@ -59,31 +59,23 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  // Projects state (must be declared before any conditional return)
-  const [projects, setProjects] = useState<ProjectItem[]>([]);
-  const [projLoading, setProjLoading] = useState<boolean>(false);
-  const [projMessage, setProjMessage] = useState<string | null>(null);
-  const [projError, setProjError] = useState<string | null>(null);
-  const [projectForm, setProjectForm] = useState<Omit<ProjectItem, "id">>({
-    title: "",
-    description: "",
-    tags: "",
-    imageUrl: "/pim.png",
-  });
-  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  // // Projects state (must be declared before any conditional return)
+  // const [projects, setProjects] = useState<ProjectItem[]>([]);
+  // const [projLoading, setProjLoading] = useState<boolean>(false);
+  // const [projMessage, setProjMessage] = useState<string | null>(null);
+  // const [projError, setProjError] = useState<string | null>(null);
+  // const [projectForm, setProjectForm] = useState<Omit<ProjectItem, "id">>({
+  //   title: "",
+  //   description: "",
+  //   tags: "",
+  //   imageUrl: "/pim.png",
+  // });
+  // const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
 
   // About state
   const [aboutContent, setAboutContent] = useState<string>("");
   const [aboutMessage, setAboutMessage] = useState<string | null>(null);
   const [aboutError, setAboutError] = useState<string | null>(null);
-
-  // Skills state
-  const [skills, setSkills] = useState<SkillItem[]>([]);
-  const [skillName, setSkillName] = useState<string>("");
-  const [skillOrder, setSkillOrder] = useState<string>("");
-  const [skillsMessage, setSkillsMessage] = useState<string | null>(null);
-  const [skillsError, setSkillsError] = useState<string | null>(null);
-  const [skillsLoading, setSkillsLoading] = useState<boolean>(false);
 
   // Experiences state
   const [exps, setExps] = useState<ExperienceItem[]>([]);
@@ -91,6 +83,7 @@ export default function AdminPage() {
   const [expMessage, setExpMessage] = useState<string | null>(null);
   const [expError, setExpError] = useState<string | null>(null);
   const [expLoading, setExpLoading] = useState<boolean>(false);
+  const [editingExpId, setEditingExpId] = useState<string | null>(null);
 
   // Load profile
   useEffect(() => {
@@ -104,27 +97,7 @@ export default function AdminPage() {
     load();
   }, []);
 
-  // Load projects list
-  useEffect(() => {
-    const loadProjects = async () => {
-      setProjLoading(true);
-      setProjMessage(null);
-      setProjError(null);
-      try {
-        const res = await fetch("/api/projects", { cache: "no-store" });
-        if (!res.ok) throw new Error("Failed to fetch projects");
-        const data = await res.json();
-        setProjects(data);
-      } catch (err: any) {
-        setProjError(err.message || "Failed to load projects");
-      } finally {
-        setProjLoading(false);
-      }
-    };
-    loadProjects();
-  }, []);
-
-  // Load About, Skills, and Experiences
+  // Load About and Experiences
   useEffect(() => {
     const loadAll = async () => {
       // About
@@ -135,19 +108,6 @@ export default function AdminPage() {
           if (typeof data?.content === "string") setAboutContent(data.content);
         }
       } catch {}
-      // Skills
-      try {
-        setSkillsLoading(true);
-        const res = await fetch("/api/skills", { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          setSkills(data);
-        }
-      } catch (err: any) {
-        setSkillsError(err.message || "Failed to load skills");
-      } finally {
-        setSkillsLoading(false);
-      }
       // Experiences
       try {
         const res = await fetch("/api/experiences", { cache: "no-store" });
@@ -236,101 +196,6 @@ export default function AdminPage() {
     }
   };
 
-  // Projects handlers
-  const handleProjectFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setProjectForm((pf) => ({ ...pf, [name]: value }));
-  };
-
-  const refreshProjects = async () => {
-    try {
-      const res = await fetch("/api/projects", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setProjects(data);
-      }
-    } catch {}
-  };
-
-  const submitNewProject = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setProjLoading(true);
-    setProjMessage(null);
-    setProjError(null);
-    try {
-      const res = await fetch("/api/projects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...projectForm,
-          tags: projectForm.tags.split(",").map((s) => s.trim()).filter(Boolean),
-        }),
-      });
-      if (!res.ok) throw new Error("Failed to create project");
-      setProjMessage("Project created");
-      setProjectForm({ title: "", description: "", tags: "", imageUrl: "/pim.png" });
-      await refreshProjects();
-    } catch (err: any) {
-      setProjError(err.message || "Failed to create project");
-    } finally {
-      setProjLoading(false);
-    }
-  };
-
-  const startEditProject = (p: ProjectItem) => {
-    setEditingProjectId(p.id);
-    setProjectForm({ title: p.title, description: p.description, tags: p.tags, imageUrl: p.imageUrl || "/pim.png" });
-    setProjMessage(null);
-    setProjError(null);
-  };
-
-  const cancelEditProject = () => {
-    setEditingProjectId(null);
-    setProjectForm({ title: "", description: "", tags: "", imageUrl: "/pim.png" });
-  };
-
-  const submitUpdateProject = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingProjectId) return;
-    setProjLoading(true);
-    setProjMessage(null);
-    setProjError(null);
-    try {
-      const res = await fetch(`/api/projects/${editingProjectId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...projectForm,
-          tags: projectForm.tags.split(",").map((s) => s.trim()).filter(Boolean),
-        }),
-      });
-      if (!res.ok) throw new Error("Failed to update project");
-      setProjMessage("Project updated");
-      cancelEditProject();
-      await refreshProjects();
-    } catch (err: any) {
-      setProjError(err.message || "Failed to update project");
-    } finally {
-      setProjLoading(false);
-    }
-  };
-
-  const deleteProject = async (id: string) => {
-    setProjLoading(true);
-    setProjMessage(null);
-    setProjError(null);
-    try {
-      const res = await fetch(`/api/projects/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete project");
-      setProjMessage("Project deleted");
-      await refreshProjects();
-    } catch (err: any) {
-      setProjError(err.message || "Failed to delete project");
-    } finally {
-      setProjLoading(false);
-    }
-  };
-
   // About handlers
   const saveAbout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -349,48 +214,6 @@ export default function AdminPage() {
     }
   };
 
-  // Skills handlers
-  const refreshSkills = async () => {
-    try {
-      const res = await fetch("/api/skills", { cache: "no-store" });
-      if (res.ok) setSkills(await res.json());
-    } catch {}
-  };
-
-  const addSkill = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSkillsMessage(null);
-    setSkillsError(null);
-    setSkillsLoading(true);
-    try {
-      const orderVal = skillOrder.trim() === "" ? null : Number(skillOrder);
-      const res = await fetch("/api/skills", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: skillName, order: orderVal }),
-      });
-      if (!res.ok) throw new Error("Failed to add skill");
-      setSkillsMessage("Skill added");
-      setSkillName("");
-      setSkillOrder("");
-      await refreshSkills();
-    } catch (err: any) {
-      setSkillsError(err.message || "Failed to add skill");
-    } finally {
-      setSkillsLoading(false);
-    }
-  };
-
-  const deleteSkill = async (id: string) => {
-    try {
-      const res = await fetch(`/api/skills/${id}`, { method: "DELETE" });
-      if (!res.ok) throw new Error("Failed to delete skill");
-      await refreshSkills();
-    } catch (err: any) {
-      setSkillsError(err.message || "Failed to delete skill");
-    }
-  };
-
   // Experiences handlers
   const refreshExperiences = async () => {
     try {
@@ -399,7 +222,7 @@ export default function AdminPage() {
     } catch {}
   };
 
-  const handleExpChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleExpChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setExpForm((f) => ({ ...f, [name]: value }));
   };
@@ -427,6 +250,42 @@ export default function AdminPage() {
     }
   };
 
+  const startEditExperience = (exp: ExperienceItem) => {
+    setEditingExpId(exp.id);
+    setExpForm(exp);
+    setExpMessage(null);
+    setExpError(null);
+  };
+
+  const cancelEditExperience = () => {
+    setEditingExpId(null);
+    setExpForm({ id: "", title: "", location: "", description: "", date: "", icon: "CgWorkAlt" });
+  };
+
+  const updateExperience = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingExpId) return;
+    setExpMessage(null);
+    setExpError(null);
+    setExpLoading(true);
+    try {
+      const { title, location, description, date, icon } = expForm;
+      const res = await fetch(`/api/experiences/${editingExpId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, location, description, date, icon }),
+      });
+      if (!res.ok) throw new Error("Failed to update experience");
+      setExpMessage("Experience updated");
+      cancelEditExperience();
+      await refreshExperiences();
+    } catch (err: any) {
+      setExpError(err.message || "Failed to update experience");
+    } finally {
+      setExpLoading(false);
+    }
+  };
+
   const deleteExperience = async (id: string) => {
     try {
       const res = await fetch(`/api/experiences/${id}`, { method: "DELETE" });
@@ -446,8 +305,7 @@ export default function AdminPage() {
     >
       <div className="flex items-center justify-between mb-8 pb-4 border-b border-gray-200 dark:border-gray-700">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Admin Dashboard</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage your profile information and settings.</p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Dashboard Admin</h1>
         </div>
         <button
           onClick={() => signOut({ callbackUrl: "/login" })}
@@ -468,7 +326,6 @@ export default function AdminPage() {
           {/* Kolom Kiri: Foto Profil */}
           <div className="lg:col-span-1">
             <div className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow">
-              <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-white mb-4">Profile Picture</h3>
               <div className="flex flex-col items-center space-y-4">
                 <div className="w-40 h-40 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
                   {preview ? (
@@ -482,14 +339,7 @@ export default function AdminPage() {
                     <span>Upload</span>
                     <input type="file" className="hidden" onChange={handleFile} accept="image/*" />
                   </label>
-                  <button type="button" onClick={useDefaultPhoto} className="px-3 py-1.5 text-sm bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-gray-200 rounded-md hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors">
-                    Default
-                  </button>
-                  {preview && (
-                    <button type="button" onClick={clearPhoto} className="px-3 py-1.5 text-sm bg-red-100 text-red-700 rounded-md hover:bg-red-200 transition-colors">
-                      Clear
-                    </button>
-                  )}
+
                 </div>
               </div>
             </div>
@@ -498,7 +348,6 @@ export default function AdminPage() {
           {/* Kolom Kanan: Form Input */}
           <div className="lg:col-span-2">
             <div className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow">
-              <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-white mb-6">Personal Information</h3>
               <div className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div>
@@ -513,7 +362,7 @@ export default function AdminPage() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="title" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Jabatan/Title</label>
+                    <label htmlFor="title" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Role</label>
                     <input
                       type="text"
                       id="title"
@@ -526,7 +375,7 @@ export default function AdminPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Deskripsi Sambutan</label>
+                  <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300">Sambutan</label>
                   <textarea
                     id="description"
                     name="description"
@@ -547,105 +396,14 @@ export default function AdminPage() {
             disabled={loading}
             className="w-full sm:w-auto px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
-            {loading ? "Menyimpan..." : "Simpan Perubahan"}
+            {loading ? "Save..." : "Save Changes"}
           </button>
         </div>
       </form>
 
-      {/* Projects Management */}
-      <div className="mt-12 p-6 bg-white dark:bg-gray-800 rounded-lg shadow">
-        <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-white mb-4">Projects Management</h3>
-
-        {projMessage && (
-          <div className="mb-4 p-3 rounded-md bg-green-100 text-green-800">{projMessage}</div>
-        )}
-        {projError && (
-          <div className="mb-4 p-3 rounded-md bg-red-100 text-red-800">{projError}</div>
-        )}
-
-        <form onSubmit={editingProjectId ? submitUpdateProject : submitNewProject} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Title</label>
-              <input
-                type="text"
-                name="title"
-                value={projectForm.title}
-                onChange={handleProjectFormChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Image URL</label>
-              <input
-                type="text"
-                name="imageUrl"
-                value={projectForm.imageUrl}
-                onChange={handleProjectFormChange}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-              />
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Description</label>
-            <textarea
-              name="description"
-              value={projectForm.description}
-              onChange={handleProjectFormChange}
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Tags (dipisahkan koma)</label>
-            <input
-              type="text"
-              name="tags"
-              value={projectForm.tags}
-              onChange={handleProjectFormChange}
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors"
-              disabled={projLoading}
-            >
-              {editingProjectId ? (projLoading ? "Updating..." : "Update Project") : (projLoading ? "Creating..." : "Create Project")}
-            </button>
-            {editingProjectId && (
-              <button type="button" onClick={cancelEditProject} className="px-4 py-2 rounded-md bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors">Cancel</button>
-            )}
-          </div>
-        </form>
-
-        <div className="mt-8">
-          <h4 className="text-md font-semibold mb-3">Existing Projects</h4>
-          {projLoading && <p className="text-sm text-gray-500">Loading...</p>}
-          {!projLoading && projects.length === 0 && (
-            <p className="text-sm text-gray-500">No projects yet.</p>
-          )}
-          <ul className="space-y-3">
-            {projects.map((p) => (
-              <li key={p.id} className="p-4 bg-gray-50 dark:bg-gray-700 rounded-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <p className="font-semibold">{p.title}</p>
-                  <p className="text-sm text-gray-600 dark:text-gray-300">{p.description}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Tags: {p.tags}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button onClick={() => startEditProject(p)} className="px-3 py-1.5 text-sm rounded-md bg-yellow-500 text-white hover:bg-yellow-600">Edit</button>
-                  <button onClick={() => deleteProject(p.id)} className="px-3 py-1.5 text-sm rounded-md bg-red-600 text-white hover:bg-red-700">Delete</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
       {/* About Management */}
       <div className="mt-12 p-6 bg-white dark:bg-gray-800 rounded-lg shadow">
-        <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-white mb-4">About Management</h3>
+        <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-white mb-4">About</h3>
         {aboutMessage && <div className="mb-4 p-3 rounded-md bg-green-100 text-green-800">{aboutMessage}</div>}
         {aboutError && <div className="mb-4 p-3 rounded-md bg-red-100 text-red-800">{aboutError}</div>}
         <form onSubmit={saveAbout} className="space-y-4">
@@ -660,52 +418,12 @@ export default function AdminPage() {
         </form>
       </div>
 
-      {/* Skills Management */}
-      <div className="mt-12 p-6 bg-white dark:bg-gray-800 rounded-lg shadow">
-        <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-white mb-4">Skills Management</h3>
-        {skillsMessage && <div className="mb-4 p-3 rounded-md bg-green-100 text-green-800">{skillsMessage}</div>}
-        {skillsError && <div className="mb-4 p-3 rounded-md bg-red-100 text-red-800">{skillsError}</div>}
-        <form onSubmit={addSkill} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Skill name</label>
-              <input
-                type="text"
-                value={skillName}
-                onChange={(e) => setSkillName(e.target.value)}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Order (optional)</label>
-              <input
-                type="number"
-                value={skillOrder}
-                onChange={(e) => setSkillOrder(e.target.value)}
-                className="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
-              />
-            </div>
-          </div>
-          <button type="submit" className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors" disabled={skillsLoading}>{skillsLoading ? "Adding..." : "Add Skill"}</button>
-        </form>
-        <div className="mt-6">
-          <ul className="space-y-3">
-            {skills.map((s) => (
-              <li key={s.id} className="p-3 bg-gray-50 dark:bg-gray-700 rounded-md flex items-center justify-between">
-                <span>{s.name}{typeof s.order === "number" ? ` (order: ${s.order})` : ""}</span>
-                <button onClick={() => deleteSkill(s.id)} className="px-3 py-1.5 text-sm rounded-md bg-red-600 text-white hover:bg-red-700">Delete</button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
       {/* Experience Management */}
       <div className="mt-12 p-6 bg-white dark:bg-gray-800 rounded-lg shadow">
         <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-white mb-4">Experience Management</h3>
         {expMessage && <div className="mb-4 p-3 rounded-md bg-green-100 text-green-800">{expMessage}</div>}
         {expError && <div className="mb-4 p-3 rounded-md bg-red-100 text-red-800">{expError}</div>}
-        <form onSubmit={addExperience} className="space-y-4">
+        <form onSubmit={editingExpId ? updateExperience : addExperience} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Title</label>
@@ -734,7 +452,14 @@ export default function AdminPage() {
               </select>
             </div>
           </div>
-          <button type="submit" className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors" disabled={expLoading}>{expLoading ? "Adding..." : "Add Experience"}</button>
+          <div className="flex items-center gap-2">
+            <button type="submit" className="px-4 py-2 rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors" disabled={expLoading}>
+              {editingExpId ? (expLoading ? "Updating..." : "Update Experience") : (expLoading ? "Adding..." : "Add Experience")}
+            </button>
+            {editingExpId && (
+              <button type="button" onClick={cancelEditExperience} className="px-4 py-2 rounded-md bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors">Cancel</button>
+            )}
+          </div>
         </form>
         <div className="mt-6">
           <ul className="space-y-3">
@@ -745,7 +470,10 @@ export default function AdminPage() {
                   <p className="text-sm text-gray-600 dark:text-gray-300">{e.location} — {e.date}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400">Icon: {e.icon}</p>
                 </div>
-                <button onClick={() => deleteExperience(e.id)} className="px-3 py-1.5 text-sm rounded-md bg-red-600 text-white hover:bg-red-700">Delete</button>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => startEditExperience(e)} className="px-3 py-1.5 text-sm rounded-md bg-yellow-500 text-white hover:bg-yellow-600">Edit</button>
+                  <button onClick={() => deleteExperience(e.id)} className="px-3 py-1.5 text-sm rounded-md bg-red-600 text-white hover:bg-red-700">Delete</button>
+                </div>
               </li>
             ))}
           </ul>

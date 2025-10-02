@@ -23,7 +23,7 @@ export default function Header() {
   return (
     <header className="z-[999] relative">
       <motion.div
-        className="fixed top-0 left-1/2 h-[4.5rem] w-full rounded-none border border-white/20 border-opacity-40 bg-white/80 dark:bg-[#1d1d20] bg-opacity-90 shadow-lg shadow-black/[0.03] backdrop-blur-[0.5rem] sm:top-6 sm:h-[3.25rem] sm:w-[46rem] sm:rounded-full"
+        className="fixed top-0 left-1/2 h-[4.5rem] w-full rounded-none border border-white/20 border-opacity-40 bg-white/80 dark:bg-[#1d1d20] bg-opacity-90 shadow-lg shadow-black/[0.03] backdrop-blur-[0.5rem] sm:top-6 sm:h-[3.25rem] sm:w-[30rem] sm:rounded-full"
         initial={{ y: -100, x: "-50%", opacity: 0 }}
         animate={{ y: 0, x: "-50%", opacity: 1 }}
       ></motion.div>
@@ -37,14 +37,14 @@ export default function Header() {
         >
           <Link href="#home" className="flex items-center group">
             <Image 
-              src="/logo.png" 
-              alt="Muh Nabil Athaillah Logo" 
+              src="/logo.jpg" 
+              alt="Muh Rizky Prasetya Logo" 
               width={32} 
               height={32} 
               className="rounded-full transition-transform group-hover:scale-105" 
             /> 
             <span className="text-gray-700 dark:text-white/90 font-semibold text-sm ml-2 hidden sm:block transition-colors group-hover:text-gray-900 dark:group-hover:text-white"> 
-              Muh Nabil Athaillah 
+              Muh Rizky Prasetya
             </span>
           </Link>
         </motion.div>

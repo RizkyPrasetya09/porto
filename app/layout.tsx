@@ -13,8 +13,8 @@ import Script from "next/script";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata = {
-  title: "Muhammad Nabil Athaillah | Personal Portfolio",
-  description: "Muhammad Nabil Athaillah is a student full-stack developer",
+  title: "Muhammad Rizky Prasetya | Personal Portfolio",
+  description: "Muhammad Rizky Prasetya Personal Portfolio Website",
 };
 
 export default function RootLayout({
